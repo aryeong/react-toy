@@ -31,6 +31,9 @@ export default function App() {
   const [title, setTitle] = useState("");
   const [xp, setXp] = useState(25);
 
+  const [editingID, setEditingID] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(quests));
   }, [quests]);
@@ -60,6 +63,19 @@ export default function App() {
     ]);
     setTitle("");
     setXp(25);
+  }
+
+  function editQuestTitle(id: string, title: string) {
+    const newTitle = title.trim();
+    if (!newTitle) return;
+
+    setQuests((current) =>
+      current.map((quest) =>
+        quest.id === id ? { ...quest, title: newTitle } : quest
+      )
+    );
+    setEditingID(null);
+    setEditingTitle("");
   }
 
   function toggleQuest(id: string) {
@@ -133,7 +149,7 @@ export default function App() {
         <div className="toolbar">
           <h2>Today's quests</h2>
           <button className="ghost-button" type="button" onClick={resetBoard}>
-            <span aria-hidden="true">R</span>
+            <span aria-hidden="true">↻</span>
             Reset
           </button>
         </div>
@@ -151,7 +167,35 @@ export default function App() {
               </button>
 
               <div className="quest-copy">
-                <span>{quest.title}</span>
+                {editingID === quest.id ? (
+                  <input
+                    value={editingTitle}
+                    onChange={(event) => setEditingTitle(event.target.value)}
+                    onBlur={() => {
+                      editQuestTitle(quest.id, editingTitle || quest.title);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        editQuestTitle(quest.id, editingTitle || quest.title);
+                      }
+                      if( event.key === "Escape") {
+                        setEditingID(null);
+                        setEditingTitle("");
+                      }
+                    }}
+                  />
+                ) : (
+                  <button
+                    className="edit-button"
+                    type="button"
+                    onClick={() => {
+                      setEditingID(quest.id);
+                      setEditingTitle(quest.title);
+                    }}
+                  >
+                    <span>{quest.title}</span>
+                  </button>
+                )}
                 <small>{quest.xp} XP</small>
               </div>
 
